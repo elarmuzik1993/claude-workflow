@@ -9,7 +9,8 @@
 #   - The commit: the connector call must name it (expectedHeadSha), so what merges is what was
 #     verified; for `gh pr merge` it is read with `gh pr view`.
 #   - The check: verify runs in a temporary worktree of that commit, so uncommitted files can't
-#     make it pass and new files can't be missed. A pass is remembered in the repo's git dir
+#     make it pass and new files can't be missed; the commit's .agents/bootstrap.sh, if any, runs
+#     there first to install what verify needs. A pass is remembered in the repo's git dir
 #     (workflow-verified), so a retry is instant.
 # Fails open where it can't judge: no kit, no parser, a gh merge whose PR it can't read.
 
@@ -81,6 +82,16 @@ fi
 tree=$(mktemp -d 2>/dev/null) || exit 0
 trap 'git worktree remove --force "$tree" >/dev/null 2>&1; rm -rf "$tree"' EXIT
 git worktree add -q --detach "$tree" "$sha" >/dev/null 2>&1 || exit 0
+# A fresh worktree has none of what a clone installs (node_modules and the like); the commit's
+# own .agents/bootstrap.sh installs it, as it does for a cloud session's fresh clone.
+if [ -f "$tree/.agents/bootstrap.sh" ] && ! out=$(cd "$tree" && bash .agents/bootstrap.sh 2>&1); then
+    {
+        echo "Blocked by the merge gate: .agents/bootstrap.sh fails on ${sha:0:12}, so verify can't run:"
+        printf '%s\n' "$out" | tail -n 25
+        echo "Fix the bootstrap (or what it installs from), push, and merge the new head."
+    } >&2
+    exit 2
+fi
 if out=$(cd "$tree" && msvc_env && bash scripts/verify.sh 2>&1); then
     echo "$sha" >> "$stamp"
     exit 0

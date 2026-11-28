@@ -33,7 +33,8 @@ one; stop if the user agrees.
    seconds, no network, and no output at all when clean. Run both modes.
    A check that fails on today's code stays and goes under *Known issues*; never drop a check
    to get green. If the checks need dependencies a fresh clone lacks, add `.agents/bootstrap.sh`
-   with the repo's install command; cloud sessions run it at start.
+   with the repo's install command; cloud sessions run it at start, and the merge gate runs it in
+   its fresh worktree before verify.
 5. **Write `.agents/STATE.md`** as `/workflow:handoff` step 3 describes, from this session's
    evidence. *Now* names the kit branch as awaiting review. *Next* starts with reviewing and
    merging it, then the owner's open questions from steps 3 and 4. Concrete steps only; a line
