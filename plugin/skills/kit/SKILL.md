@@ -29,7 +29,7 @@ one; stop if the user agrees.
 4. **Replace `scripts/verify.sh`** with the checks CI or the manifests already run. If the repo
    has none, write the smallest checks that catch real breakage, and build any list they walk
    (assets, pages, routes) from the source files when the script runs, never typed out: a
-   typed list misses the next file that changes. `--quick` is the session-start subset: a few
+   typed list misses the next file that changes. `--quick` is a quick subset to run by hand: a few
    seconds, no network, and no output at all when clean. Run both modes.
    A check that fails on today's code stays and goes under *Known issues*; never drop a check
    to get green. If the checks need dependencies a fresh clone lacks, add `.agents/bootstrap.sh`

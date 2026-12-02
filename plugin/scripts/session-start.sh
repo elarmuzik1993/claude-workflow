@@ -40,19 +40,29 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then where=cloud; else where=local; f
 
 # A cloud session starts from a snapshot of the Setup script's install that can be about seven
 # days old. A plugin installed from the public mirror records where from (.mirror-url), so it
-# refreshes itself here and this session's hooks run the current version. Bounded, and quiet
-# unless the version changed or the refresh failed. Locally, auto-sync.sh keeps it current.
+# refreshes itself here and this session's hooks run the current version: the bundle is fetched
+# only when its checksum differs from the one installed. Bounded, and quiet unless the version
+# changed or the refresh failed. Locally, auto-sync.sh keeps it current.
 mirror="$here/../.mirror-url"
 if [ "$where" = cloud ] && [ -r "$mirror" ]; then
     version() { grep -o '"version": *"[^"]*"' "$here/../.claude-plugin/plugin.json" 2>/dev/null | grep -o '[0-9][^"]*'; }
     was=$(version)
     url=$(head -n1 "$mirror")
+    # The bundle's checksum first (a few bytes): the same as installed means nothing to fetch. A
+    # mirror without one (older builds) or an unreachable one falls through to the full refresh.
+    sums="$here/../.bundle-sha256"
+    want=$(curl -fsSL --max-time "${WORKFLOW_REFRESH_TIMEOUT:-10}" "$url.sha256" 2>/dev/null) || want=""
+    have=""
+    [ -r "$sums" ] && read -r have < "$sums"
+    if [ -n "$want" ] && [ "$want" = "$have" ]; then
+        :                                            # current: no download, no reinstall
     # Downloaded, unpacked and installed as separate steps, so a failure names its own cause
     # (a 403 from the proxy once looked like a broken archive).
-    if err=$( { tmp=$(mktemp -d) && trap 'rm -rf "$tmp"' EXIT &&
+    elif err=$( { tmp=$(mktemp -d) && trap 'rm -rf "$tmp"' EXIT &&
                 curl -fsSL --max-time "${WORKFLOW_REFRESH_TIMEOUT:-10}" -o "$tmp/bundle.tgz" "$url" &&
                 tar -xzf "$tmp/bundle.tgz" -C "$tmp" --strip-components=1 &&
                 bash "$tmp/install.sh"; } 2>&1 >/dev/null ); then
+        [ -z "$want" ] || printf '%s\n' "$want" > "$sums" 2>/dev/null   # into the new install
         now=$(version)
         [ "$now" = "$was" ] || printf 'workflow plugin %s -> %s, refreshed from the mirror\n' "${was:-?}" "${now:-?}"
     else
@@ -77,14 +87,22 @@ if [ "$where" = cloud ] && [ -f .agents/bootstrap.sh ]; then
     fi
 fi
 
-if git rev-parse --git-dir >/dev/null 2>&1; then
-    branch=$(git branch --show-current 2>/dev/null)
-    changes=$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')
-    if [ "${changes:-0}" = 0 ]; then tree=clean; else tree="$changes uncommitted"; fi
+# One git call for the branch and the tree: on Windows every program Git Bash starts is slow.
+if status=$(git status --porcelain=v2 --branch 2>/dev/null); then
+    branch="" changes=0
+    while IFS= read -r line; do
+        case "$line" in
+            '# branch.head '*) branch=${line#\# branch.head } ;;
+            '#'*) ;;
+            ?*) changes=$((changes + 1)) ;;
+        esac
+    done <<< "$status"
+    [ "$branch" = "(detached)" ] && branch=""
+    if [ "$changes" = 0 ]; then tree=clean; else tree="$changes uncommitted"; fi
     printf 'Session: %s · branch %s · %s\n' "$where" "${branch:-detached}" "$tree"
     # Branch names are <type>/<work>. Cloud sessions start on a generated claude/<slug>-<id>
-    # branch, which has to be renamed before anything is pushed; branch-guard.sh blocks the push.
-    bash "$here/branch-guard.sh" --status
+    # branch, which has to be renamed before anything is pushed; the pre-push hook refuses it.
+    [ -n "$branch" ] && bash "$here/branch-guard.sh" --status "$branch"
 fi
 
 # Cloud sessions never load ~/.claude/CLAUDE.md, so bring the core rules along. Locally that
@@ -108,8 +126,9 @@ if [ -n "$last" ]; then
     [ "${behind:-0}" -gt 0 ] 2>/dev/null &&
         printf '%s is %s commit(s) behind HEAD; read git log before trusting it.\n' "$STATE" "$behind"
 fi
-lines=$(wc -l < "$STATE" | tr -d ' ')
-[ "${lines:-0}" -gt "$STATE_MAX_LINES" ] 2>/dev/null &&
+lines=0
+while IFS= read -r _; do lines=$((lines + 1)); done < "$STATE"     # wc -l, without a program
+[ "$lines" -gt "$STATE_MAX_LINES" ] 2>/dev/null &&
     printf '%s is %s lines (cap %s); trim it at the next hand-off.\n' "$STATE" "$lines" "$STATE_MAX_LINES"
 
 # The kit itself: missing files, a hidden AGENTS.md, template text never filled in. The
@@ -119,14 +138,7 @@ if [ -f "$kit" ] && ! out=$(bash "$kit" --check . 2>&1); then
     printf '\n%s\n' "$out"
 fi
 
-# Quick verification. The repo's verify script is silent when clean, so this adds nothing
-# to the context unless something is broken.
-# On Windows a CMake repo's build needs MSVC's environment (msvc-env.sh).
-if [ -f scripts/verify.sh ]; then
-    . "$here/msvc-env.sh"
-    if ! out=$(msvc_env && bash scripts/verify.sh --quick 2>&1); then
-        printf '\nscripts/verify.sh --quick FAILED; fix this before other work:\n%s\n' "$out"
-    fi
-fi
-
+# The repo's verify.sh is not run here: a C++ repo's can build, and on Windows it first needs
+# MSVC's environment, which made every session start slow. The merge gate runs it before every
+# merge, and the hand-off before it finishes.
 exit 0

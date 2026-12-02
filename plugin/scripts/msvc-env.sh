@@ -1,4 +1,4 @@
-# Sourced by the hooks that run a repo's verify (session-start.sh, merge-gate.sh). On Windows a
+# Sourced by the hook that runs a repo's verify (merge-gate.sh). On Windows a
 # C++ build with MSVC needs the environment vcvars64.bat sets up (INCLUDE, LIB, cl on PATH), and
 # hooks inherit Claude Code's environment, which has none unless it was started from a Developer
 # prompt. Without it a CMake repo's verify fails on the compiler's own headers.

@@ -125,6 +125,9 @@ _Updated YYYY-MM-DD_
 - <decision>: <why> (only ones that still shape the work)
 - <problem>: <where>; <workaround>
 EOF
+    placeholder scripts/verify.sh <<'EOF'
+echo "scripts/verify.sh is still the repo-kit placeholder; replace it with this repo's checks (AGENTS.md > Commands)."
+EOF
 fi
 
 if [ "$mode" = check ]; then
