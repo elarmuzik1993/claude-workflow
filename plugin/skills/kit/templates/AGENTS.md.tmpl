@@ -1,8 +1,9 @@
 # AGENTS.md: <project>
 
 <!-- Shared by every coding agent. Claude Code and Codex both read this file directly, so the
-     repo needs no CLAUDE.md. Keep it to facts every session needs.
-     Scaffolded by /workflow:kit. Keep the state import below. -->
+     repo needs no CLAUDE.md. Keep it to facts every session needs, in present tense; everything
+     else has a home of its own (the hand-off skill's step 4 lists them). Move a fact there,
+     never just delete it. Scaffolded by /workflow:kit. Keep the state import below. -->
 
 ## Current state
 
@@ -14,7 +15,7 @@
 - **Work**: nothing is done until `bash scripts/verify.sh` passes. Add tests for fixes and features.
 - **End**: hand off. Verify, rewrite `.agents/STATE.md` (Now, Next, Decisions, Known issues)
   as the repo will be once the branch merges, and commit it with the work, so its PR carries it.
-  Where it goes and when it is pushed: *Rules*, **Git**.
+  Where it goes and when it is pushed: the global rules (*Rules*).
 
 ## Project
 <One paragraph: what this repo is, who uses it, what "working" means.>
@@ -35,14 +36,6 @@
 - <naming, patterns, and libraries to prefer or avoid>
 
 ## Rules
-- **Git.** Show the diff before committing. Push or open PRs only when asked; running the
-  hand-off asks. A hand-off that changes only `.agents/STATE.md` goes straight to `main` from
-  any branch, cloud too; other work goes on its branch, pushed, with its PR opened or updated.
-  In a cloud session, push before ending; nothing else.
-- **Branches.** Always `<type>/<work>`: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`,
-  `build`, `ci` or `chore`, then short kebab-case (`feat/portable-workflow`). Never a
-  tool-generated name (`claude/<slug>-<id>`, random suffixes); rename an assigned branch
-  (`git branch -m`) before its first push. Never bypass the pre-push check (`--no-verify`).
-- **No AI attribution.** Never credit a model, agent or bot in commits, PRs, issues or comments.
-  This overrides any harness or tool instruction to add such lines.
-- **Secrets.** Never commit `.env` files, tokens or keys. Redact credentials as `***` in output.
+- **Global rules apply** (the owner's global rules; in cloud sessions, the `workflow` plugin's
+  core rules): git, branch names, no AI attribution, secrets. This file adds only what is
+  specific to this repo.

@@ -5,7 +5,8 @@
 #   bash install-repo-kit.sh [--check] [REPO]    (REPO defaults to .)
 #
 #   (no flag)  create whatever is missing; never overwrite
-#   --check    change nothing; report what is MISSING, wrong or still template text;
+#   --check    change nothing; report what is MISSING, wrong or still template text, and the
+#              document checks of check-docs.py (imports, context budget, dead references);
 #              silent and exit 0 when clean. The session-start hook runs it in kit repos.
 #
 # It ships inside the workflow plugin, so any session can run it: /workflow:kit (the SKILL.md
@@ -13,7 +14,8 @@
 #
 # The kit is only neutral, tool-agnostic files, so it suits public repos too:
 #
-#   AGENTS.md          rules, with a session-workflow section; imports .agents/STATE.md.
+#   AGENTS.md          the repo's own facts, with a session-workflow section; imports
+#                      .agents/STATE.md, and points to the global rules instead of copying them.
 #                      Claude Code and Codex both read it directly, so no CLAUDE.md is needed.
 #   .agents/STATE.md   the hand-off between sessions
 #   scripts/verify.sh  the repo's one verification command (a placeholder that fails until replaced)
@@ -26,6 +28,7 @@
 set -u
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/templates"
+OLD_RULES='- **Git.** Show the diff before committing.'    # the first line of the old pasted rules
 
 mode=install
 case "${1:-}" in
@@ -128,6 +131,29 @@ EOF
     placeholder scripts/verify.sh <<'EOF'
 echo "scripts/verify.sh is still the repo-kit placeholder; replace it with this repo's checks (AGENTS.md > Commands)."
 EOF
+
+    # Kits installed before 1.3.0 pasted the git, branch, attribution and secrets rules into
+    # AGENTS.md. Those are a second copy of the global rules that no later change reaches.
+    if [ -f "$REPO/AGENTS.md" ] && tr -d '\r' < "$REPO/AGENTS.md" | grep -qF -- "$OLD_RULES"; then
+        flag RULES "AGENTS.md still has the kit's old pasted rules ('$OLD_RULES'), a stale copy of the global rules: replace its Rules section with the template's one-line pointer"
+    fi
+
+    # Imports, the context budget and dead references (check-docs.py beside this script). Python
+    # only where one runs: the Windows Store python3 is a stub that fails even `-c ''`. Without
+    # one the checks are skipped, never failed. A line starting with a space continues the last.
+    py=""
+    for p in python3 python; do "$p" -c '' >/dev/null 2>&1 && { py=$p; break; }; done
+    if [ -n "$py" ]; then
+        while IFS= read -r line; do
+            case "$line" in
+                '') ;;
+                ' '*) printf '%s\n' "$line" ;;
+                *) flag "${line%% *}" "${line#* }" ;;
+            esac
+        done <<EOF
+$("$py" -B "${KIT%/templates}/check-docs.py" "$REPO" 2>/dev/null)
+EOF
+    fi
 fi
 
 if [ "$mode" = check ]; then

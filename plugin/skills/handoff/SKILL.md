@@ -14,7 +14,9 @@ left only on this machine**: every change is committed and pushed, each on its o
 (step 7 checks). Merging is `/prmerge`'s job, on request.
 
 1. **Verify.** Run `bash scripts/verify.sh`. If it fails, fix it or record the failure under
-   *Known issues*. Never hand off a claim you didn't check.
+   *Known issues*. Never hand off a claim you didn't check. Then run the kit's check,
+   `bash "${CLAUDE_SKILL_DIR}/../kit/install-repo-kit.sh" --check .`, and fix anything it
+   reports that this branch added.
 2. **Pick where it goes.** Decide by what changed, not by the branch you are on: a cloud
    session always starts on a branch of its own, even when it does no work.
    `git fetch origin main`, then list what this branch changed since it left `main`:
@@ -32,7 +34,8 @@ left only on this machine**: every change is committed and pushed, each on its o
    if the repo has none yet.
    - *Now*: what the repo does and where it is deployed or rolled out, **as it will be once this
      branch merges** (on `main`: as it is). State only. How a command or script works belongs in
-     its own file or `AGENTS.md`, never here.
+     its own file or `AGENTS.md`, never here. Never restate a fact that `AGENTS.md`, the README,
+     the user docs or a script already holds; point to it.
    - *Next*: ordered, concrete steps. A fresh session must be able to start the first one cold.
      Steps that can only happen after the merge (redeploy, paste a block) go here.
    - *Decisions*: only those still shaping the work, each with its reason.
@@ -45,12 +48,28 @@ left only on this machine**: every change is committed and pushed, each on its o
 
    Every PR rewrites STATE.md, so one merged first makes the next conflict. Then rebase on
    `main`, keep `main`'s STATE.md, and redo only this branch's changes to it.
-4. **Update docs that changed,** in the same commit. Docs repeat each other, so search rather
-   than recall: for each behavior, name, path or step number this branch changed, `git grep -n`
-   its old wording and fix every match (other docs, skills, templates, comments). Also
-   `AGENTS.md` if rules, commands or layout changed; README if usage changed. Add a line to
-   `AGENTS.md` only for a fact that is not already there; when one is, sharpen that line. Say
-   what you searched for, and skip the rest saying so.
+4. **Put each fact in its home, once.** Before writing a fact (a number, list, path, command
+   or rule), `git grep` for it: if it already lives somewhere, point there instead of restating
+   it. For each behavior, name, path or value this branch changed, `git grep -n` its old wording
+   and fix or remove every copy (other docs, skills, templates, comments), in the same commit.
+   Homes:
+
+   | Fact | Home |
+   |---|---|
+   | Commands, layout, conventions, invariants, traps | `AGENTS.md`, present tense, no history |
+   | What changed and why | the commit message; the CHANGELOG for releases |
+   | How a feature works for users | the user docs (README, user guide) |
+   | Why a design is the way it is | `docs/plans/` |
+   | Where work stands | `.agents/STATE.md` |
+
+   A line goes in `AGENTS.md` only if a session would go wrong today without it. Tracked docs
+   link only to tracked files: a git-ignored file is missing for everyone else. Say what you
+   searched for, and skip the rest saying so.
+
+   **Move, don't delete.** A fact leaves a file only once it is in its new home, a tracked
+   file: `git grep` it first, and write it there if it isn't (old history goes into the
+   CHANGELOG under its release). A commit message is not a home: sessions don't read them.
+   Delete outright only what is wrong or already said in another tracked file.
 5. **Commit.** Stage everything this session changed, new files included (`git status --short`
    lists them; `git add -A` is right once you have read that list). Leave out secrets, `.env`
    files and machine-local files, and say so. Show `git diff --stat`, then commit with a message

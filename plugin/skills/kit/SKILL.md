@@ -17,8 +17,8 @@ one; stop if the user agrees.
 2. **Install.** Run `bash "${CLAUDE_SKILL_DIR}/install-repo-kit.sh" .` (the installer sits in
    this skill's base directory). It creates only what is missing and never overwrites.
    - An existing `AGENTS.md` stays. Add the template's *Current state* and *Session workflow*
-     sections to it (`${CLAUDE_SKILL_DIR}/templates/AGENTS.md.tmpl`), and ask before adding
-     its *Rules*: the repo may have conventions of its own.
+     sections to it (`${CLAUDE_SKILL_DIR}/templates/AGENTS.md.tmpl`) and its one-line *Rules*
+     pointer. Keep the repo's own conventions; never copy the global rules in.
    - An existing `CLAUDE.md` that doesn't import `AGENTS.md`: add a line `@AGENTS.md`. Ask
      before deleting anything.
 3. **Fill in `AGENTS.md`** from the README, the manifests (`package.json`, `pyproject.toml`,
@@ -45,3 +45,19 @@ one; stop if the user agrees.
    merge: the first `AGENTS.md` shapes every later session, so the user reviews it, ideally as
    a PR. Report what you filled in, which commands you ran and which you only found in files,
    and the questions left for the owner.
+
+## When the check reports CONTEXT, DEADREF or RULES
+
+The kit is in place but its documents have drifted. Fix them on a `docs/<work>` branch as one
+PR the owner reviews. The homes, and *Move, don't delete*, are the hand-off skill's step 4.
+
+- **Over budget** (`CONTEXT`): split `AGENTS.md` section by section. Keep what every session
+  needs, in present tense. Every other fact goes to its home: `git grep` it, write it there if
+  it isn't there yet, then remove it here. Old history goes into the CHANGELOG under its
+  release, with only the versions and dates the old text gives. Report the size before and
+  after, and each fact you moved with where it went.
+- **Dead references** (`DEADREF`): ask the owner, file by file, whether to commit it (without
+  anything private) or keep it private. Kept private: name it in words, without its path
+  ("the maintainer's release checklist, kept outside git").
+- **Old rules** (`RULES`): replace the `## Rules` section with the template's one-line pointer,
+  keeping any rule that is specific to this repo.
