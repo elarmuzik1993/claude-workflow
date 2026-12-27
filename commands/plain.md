@@ -1,9 +1,10 @@
 ---
-description: Explain, sum up or condense, once, in plain words. Modes - default (explain), session (sum up this session), issue (the main problem), tldr (condense, keeps technical terms).
+description: Explain, sum up or condense, once, in Simplified Technical English (ASD-STE100). Modes - default (explain), session (sum up this session), issue (the main problem), tldr (condense, keeps technical terms).
 argument-hint: "[session | issue | tldr] [what to cover]"
 ---
 
-Give ONE short, plain answer in the mode the first word picks, then answer as you normally would.
+Give ONE short answer in Simplified Technical English (ASD-STE100), in the mode the first word
+picks, then answer as you normally would.
 
 Arguments: $ARGUMENTS
 First word `session`, `issue` or `tldr` picks that mode; anything else, or nothing, is the
@@ -28,9 +29,22 @@ so in one line.
   **TL;DR:** one sentence, up to 3 bullets, **Next:** one line only if action is needed. For a
   log, the first real error and the final result.
 
+## ASD-STE100
+Every mode, headings too:
+- Approved words from the STE dictionary, each with one meaning and one part of speech; the
+  same word for the same thing every time. Technical names and technical verbs are permitted.
+- Active voice. Only the infinitive, imperative, simple present, simple past and future; no
+  "-ing" verb forms.
+- One topic in each sentence. A description has 25 words or fewer; an instruction has 20 or
+  fewer, is imperative and tells one action.
+- Paragraphs of 6 sentences or fewer. Keep the articles. Noun clusters of 3 words or fewer.
+  Use a vertical list for steps or for 3 or more items.
+- A warning or caution comes before its step and starts with the command or condition.
+- STE is English: answer in English. Quoted text stays exactly as it is.
+
 ## Rules
-- Everyday words in default, session and issue: no jargon, paths, commands or code; a
-  technical word that can't be avoided is explained the first time
+- In default, session and issue: no jargon, paths, commands or code; explain a technical word
+  that you must use, the first time
 - Draw only on what this session showed; never claim something finished or checked that wasn't;
   separate what is known from what is a guess
 - No padding, no background that doesn't change what I do
