@@ -18,7 +18,9 @@
 #   - The check: verify runs in a temporary worktree of that commit, so uncommitted files can't
 #     make it pass and new files can't be missed; the commit's .agents/bootstrap.sh, if any, runs
 #     there first to install what verify needs. A pass is remembered in the repo's git dir
-#     (workflow-verified), so a retry is instant.
+#     (workflow-verified), so a retry is instant. A repo's verify.sh may note its own full passes
+#     there, as `content:<tree>`: the git tree hash of the files it checked, without
+#     .agents/STATE.md. A commit with exactly those files is not verified again.
 # Fails open where it can't judge: no kit, no parser, a gh merge whose PR it can't read.
 
 set -u
@@ -200,6 +202,14 @@ if ! git cat-file -e "$sha^{commit}" 2>/dev/null; then
         exit 2
     fi
 fi
+
+# The commit's files as one tree hash, without the state note, in an index of its own. Any failure
+# leaves it empty, and verify runs.
+index=$(mktemp 2>/dev/null) || exit 0
+content=$(export GIT_INDEX_FILE="$index"
+    git read-tree "$sha" && git rm -q --cached --ignore-unmatch .agents/STATE.md && git write-tree) 2>/dev/null
+rm -f "$index"
+[ -n "$content" ] && grep -qx "content:$content" "$stamp" 2>/dev/null && exit 0
 
 tree=$(mktemp -d 2>/dev/null) || exit 0
 trap 'git worktree remove --force "$tree" >/dev/null 2>&1; rm -rf "$tree"' EXIT
