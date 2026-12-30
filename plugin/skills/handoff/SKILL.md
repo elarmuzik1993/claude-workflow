@@ -13,8 +13,11 @@ none yet, or, when there is no other work, goes straight to `main`. When it ends
 left only on this machine**: every change is committed and pushed, each on its own branch and PR
 (step 7 checks). Merging is `/prmerge`'s job, on request.
 
-1. **Verify.** Run `bash scripts/verify.sh`. If it fails, fix it or record the failure under
-   *Known issues*. Never hand off a claim you didn't check. Then run the kit's check,
+1. **Quick check.** Run `bash scripts/verify.sh --quick`. The full verify is not run here: the
+   merge gate runs it once, on the exact commit being merged. If the quick check fails, fix it or
+   record the failure under *Known issues*. Never hand off a claim you didn't check: what only the
+   full verify covers (a build, the tests) is `unverified` unless this session ran it. Then run
+   the kit's check,
    `bash "${CLAUDE_SKILL_DIR}/../kit/install-repo-kit.sh" --check .`, and fix anything it
    reports that this branch added.
 2. **Pick where it goes.** Decide by what changed, not by the branch you are on: a cloud
@@ -75,8 +78,8 @@ left only on this machine**: every change is committed and pushed, each on its o
    files and machine-local files, and say so. Show `git diff --stat`, then commit with a message
    saying what changed and why. Follow the repo's commit rules in `AGENTS.md` (message style,
    commit identity). Unrelated changes may be separate commits; none stays uncommitted.
-   If the commit added files that were untracked at step 1, run verify again now: some checks
-   read tracked files only. A new failure is fixed (or recorded) before pushing.
+   If the commit added files that were untracked at step 1, run the quick check again now: some
+   checks read tracked files only. A new failure is fixed (or recorded) before pushing.
 6. **Push,** to where step 2 picked. Running the hand-off is the request to push it.
    - *STATE.md only:* put the commit on top of `main` and push it there, from whatever branch
      you are on: `git rebase origin/main` (on `main`: `git pull --rebase origin main`), then
@@ -94,9 +97,10 @@ left only on this machine**: every change is committed and pushed, each on its o
      - *The branch has an open PR:* update its description to cover the whole branch now. Never
        open a second one.
      - *It has none:* open one against `main`. Title in the repo's commit style; the body says
-       what changed and why, grouped by area, and quotes step 1's verify result. Follow the
-       repo's PR template if it has one. Ready for review if verify passed; a **draft** if it
-       failed, saying which check failed.
+       what changed and why, grouped by area, and says what was checked: the quick check's
+       result, any full verify this session ran, and otherwise that the full verify runs at the
+       merge. Follow the repo's PR template if it has one. Ready for review if what ran passed; a
+       **draft** if it failed, saying which check failed.
      - Never merge it, approve it or add AI attribution to it. With no GitHub access, the push
        still stands: say the PR wasn't opened and why.
 

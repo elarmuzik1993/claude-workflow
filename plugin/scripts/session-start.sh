@@ -140,5 +140,5 @@ fi
 
 # The repo's verify.sh is not run here: a C++ repo's can build, and on Windows it first needs
 # MSVC's environment, which made every session start slow. The merge gate runs it before every
-# merge, and the hand-off before it finishes.
+# merge; the hand-off runs only its --quick part.
 exit 0

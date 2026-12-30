@@ -27,8 +27,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/merge-gate.sh\"",
-            "timeout": 600
+            "command": "[ ! -f \"${CLAUDE_PLUGIN_ROOT}/scripts/merge-gate.sh\" ] || bash \"${CLAUDE_PLUGIN_ROOT}/scripts/merge-gate.sh\"",
+            "timeout": 1800,
+            "onFailure": "block"
           }
         ]
       }

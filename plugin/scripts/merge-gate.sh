@@ -18,10 +18,13 @@
 #   - The check: verify runs in a temporary worktree of that commit, so uncommitted files can't
 #     make it pass and new files can't be missed; the commit's .agents/bootstrap.sh, if any, runs
 #     there first to install what verify needs. A pass is remembered in the repo's git dir
-#     (workflow-verified), so a retry is instant. A repo's verify.sh may note its own full passes
-#     there, as `content:<tree>`: the git tree hash of the files it checked, without
-#     .agents/STATE.md. A commit with exactly those files is not verified again.
-# Fails open where it can't judge: no kit, no parser, a gh merge whose PR it can't read.
+#     (workflow-verified), so a retry is instant: as the commit, and as `content:<tree>`, the git
+#     tree hash of its files without .agents/STATE.md. A commit with exactly those files is not
+#     verified again. A repo's verify.sh may note its own full passes there in the same form.
+# Fails open where it can't judge: no kit, no parser, a gh merge whose PR it can't read. A run that
+# is cut off (hooks.json's timeout) or crashes blocks: Claude Code would otherwise let the merge
+# through, so hooks.json sets onFailure (Claude Code 2.1.295 or later; older ones ignore it). Only a
+# missing script is let through there, or a broken deploy would block every Bash call.
 
 set -u
 
@@ -225,7 +228,7 @@ if [ -f "$tree/.agents/bootstrap.sh" ] && ! out=$(cd "$tree" && bash .agents/boo
     exit 2
 fi
 if out=$(cd "$tree" && msvc_env && bash scripts/verify.sh 2>&1); then
-    echo "$sha" >> "$stamp"
+    printf '%s\n' "$sha" ${content:+"content:$content"} >> "$stamp"
     exit 0
 fi
 {
