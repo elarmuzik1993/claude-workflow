@@ -134,6 +134,9 @@ elif tool == "Bash":
             if found is not None:
                 out("api", found[0], found[1], cd)
 ')
+# Windows Python ends lines with CRLF. A CR left on the kind or the repo matches nothing, and
+# the gate lets the merge through.
+call=${call//$'\r'/}
 [ -n "$call" ] || exit 0
 { read -r kind; read -r arg; read -r repo; read -r cddir; } <<< "$call"
 
