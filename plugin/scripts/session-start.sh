@@ -9,7 +9,10 @@
 # Stdout becomes session context, so it prints one status line plus only what needs action,
 # and it never fails the session: every path exits 0.
 #
-#   session-start.sh              run as the plugin's hook
+#   session-start.sh              run as the plugin's hook, for a session that goes on (resumed,
+#                                 compacted, forked): work may be under way in this folder
+#   session-start.sh --pull       the same for a new session: first brings the project's branch up
+#                                 to date, when that is safe (project-pull.sh)
 #   session-start.sh --repo-hook  run from a repo's own .claude/settings.json; stands down when
 #                                 the plugin is installed, so the two never both print
 
@@ -87,6 +90,12 @@ if [ "$where" = cloud ] && [ -f .agents/bootstrap.sh ]; then
     fi
 fi
 
+# Before the status line, so that and the checks below describe the files the session works on.
+# A cloud session starts from a fresh clone.
+pulled=""
+[ "${1:-}" = --pull ] && [ "$where" = local ] && [ "$workflow" = 1 ] &&
+    pulled=$(bash "$here/project-pull.sh" 2>/dev/null)
+
 # One git call for the branch and the tree: on Windows every program Git Bash starts is slow.
 if status=$(git status --porcelain=v2 --branch 2>/dev/null); then
     branch="" changes=0
@@ -104,6 +113,7 @@ if status=$(git status --porcelain=v2 --branch 2>/dev/null); then
     # branch, which has to be renamed before anything is pushed; the pre-push hook refuses it.
     [ -n "$branch" ] && bash "$here/branch-guard.sh" --status "$branch"
 fi
+[ -z "$pulled" ] || printf '%s\n' "$pulled"
 
 # Cloud sessions never load ~/.claude/CLAUDE.md, so bring the core rules along. Locally that
 # file already carries them.
