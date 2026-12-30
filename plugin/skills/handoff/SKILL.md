@@ -13,6 +13,9 @@ none yet, or, when there is no other work, goes straight to `main`. When it ends
 left only on this machine**: every change is committed and pushed, each on its own branch and PR
 (step 7 checks). Merging is `/prmerge`'s job, on request.
 
+In Antigravity, which leaves the skill-folder variable in the commands below unset, write this
+skill's own folder path in its place.
+
 1. **Quick check.** Run `bash scripts/verify.sh --quick`. The full verify is not run here: the
    merge gate runs it once, on the exact commit being merged. If the quick check fails, fix it or
    record the failure under *Known issues*. Never hand off a claim you didn't check: what only the

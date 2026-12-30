@@ -1,7 +1,7 @@
 # AGENTS.md: <project>
 
-<!-- Shared by every coding agent. Claude Code and Codex both read this file directly, so the
-     repo needs no CLAUDE.md. Keep it to facts every session needs, in present tense; everything
+<!-- Shared by every coding agent. Claude Code, Antigravity and Codex read this file directly, so
+     the repo needs no CLAUDE.md. Keep it to facts every session needs, in present tense; everything
      else has a home of its own (the hand-off skill's step 4 lists them). Move a fact there,
      never just delete it. Scaffolded by /workflow:kit. Keep the state import below. -->
 
@@ -10,7 +10,7 @@
 @.agents/STATE.md
 
 ## Session workflow
-- **Start**: read the current state above (`.agents/STATE.md`). If `git log` shows commits after
+- **Start**: read the current state above; if only its path shows, open `.agents/STATE.md`. If `git log` shows commits after
   its last update, that work is unrecorded; check it before trusting the note.
 - **Work**: check with `bash scripts/verify.sh --quick`, and build and test what you changed. The merge
   gate runs the full `bash scripts/verify.sh` once, at the merge; run it yourself for a risky change or

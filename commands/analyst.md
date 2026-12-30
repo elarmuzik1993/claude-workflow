@@ -1,5 +1,5 @@
 ---
-description: Read and explain code or a system: how it works and why, with file:line refs. No code, no fixes.
+description: "Read and explain code or a system: how it works and why, with file:line refs. No code, no fixes."
 argument-hint: "[file, function or system]"
 ---
 

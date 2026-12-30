@@ -11,6 +11,9 @@ from other repos, from earlier in this conversation, or from what similar projec
 If this session has worked in another repo, say so and suggest a fresh session started on this
 one; stop if the user agrees.
 
+In Antigravity, which leaves the skill-folder variable in the commands below unset, write this
+skill's own folder path in its place.
+
 1. **Scope.** `git rev-parse --show-toplevel` names the repo; say which one you are setting up.
    If the tree has uncommitted changes, ask before going on. Work on a `chore/repo-kit` branch;
    in a cloud session that means renaming the assigned `claude/...` branch.

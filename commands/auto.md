@@ -1,5 +1,5 @@
 ---
-description: Carry on without asking: take the recommended option at every open question or roadblock, then report what was chosen and why.
+description: "Carry on without asking: take the recommended option at every open question or roadblock, then report what was chosen and why."
 argument-hint: "[the task, or what to finish]"
 ---
 

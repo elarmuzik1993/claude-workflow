@@ -16,7 +16,7 @@
 #
 #   AGENTS.md          the repo's own facts, with a session-workflow section; imports
 #                      .agents/STATE.md, and points to the global rules instead of copying them.
-#                      Claude Code and Codex both read it directly, so no CLAUDE.md is needed.
+#                      Claude Code, Antigravity and Codex read it directly, so no CLAUDE.md is needed.
 #   .agents/STATE.md   the hand-off between sessions
 #   scripts/verify.sh  the repo's one verification command (a placeholder that fails until replaced)
 #
