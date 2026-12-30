@@ -5,9 +5,9 @@
 # check before a merge.
 #
 # PreToolUse hook of the `workflow` plugin on the GitHub connector's merge tool and on Bash and
-# PowerShell, which ps_words.py reads (`gh pr merge`, and `gh api` on a PR's merge endpoint, the
-# one route where gh's GraphQL commands are refused, as in cloud sessions). Blocks (exit 2) with
-# the reason on stderr; exits 0 on every other path.
+# PowerShell, which bash_words.py and ps_words.py read (`gh pr merge`, and `gh api` on
+# a PR's merge endpoint, the one route where gh's GraphQL commands are refused, as in cloud
+# sessions). Blocks (exit 2) with the reason on stderr; exits 0 on every other path.
 #   - The commit: the connector call must name it (expectedHeadSha), and so must a `gh api` merge
 #     (its sha field), so what merges is what was verified: GitHub refuses the merge if the head
 #     moved. For `gh pr merge` it is read with `gh pr view`.
@@ -45,11 +45,11 @@ for p in python3 python; do "$p" -c '' >/dev/null 2>&1 && { PY=$p; break; }; don
 # when it names none, so the current one); and the folder a `cd` in the command moves to (empty if
 # none). Prints nothing when the call merges nothing.
 call=$(printf '%s' "$input" | "$PY" -B -c '
-import json, os, re, shlex, sys
+import json, os, re, sys
+sys.path.insert(0, sys.argv[1])
 MERGE = re.compile(r"(^|/)repos/([^/]+)/([^/]+)/pulls/[0-9]+/merge/?$")
 PR_URL = re.compile(r"^https?://[^/]+/([^/]+)/([^/]+)/pull/[0-9]+")
 FIELDS = ("-f", "-F", "--field", "--raw-field")
-SEPS = (";", "&&", "||", "|")
 # gh pr merge flags that take a value, so the value is not taken for the PR.
 VALUED = ("-R", "--repo", "-t", "--subject", "-b", "--body", "-F", "--body-file",
           "--match-head-commit", "-A", "--author-email")
@@ -86,7 +86,7 @@ def api_merge(words):
 def gh_merge(words):
     """(PR argument, repo) of a `gh pr merge`: -R/--repo, else the PR URL, names the repo."""
     pr, repo, i = "", "", 0
-    while i < len(words) and words[i] not in SEPS:
+    while i < len(words) and words[i] != ";":
         w = words[i]
         if w in VALUED:
             if w in ("-R", "--repo") and i + 1 < len(words):
@@ -120,22 +120,21 @@ elif tool in ("Bash", "PowerShell"):
     command = args.get("command", "")
     try:
         if tool == "Bash":
-            words = shlex.split(command)
+            from bash_words import flat
         else:
-            sys.path.insert(0, sys.argv[1])
-            import ps_words
-            words = ps_words.flat(command)
+            from ps_words import flat
+        words = flat(command)
     except ValueError:
         sys.exit()
     cd = ""   # the last `cd DIR` before the merge: where gh runs, so which repo it means
     for i in range(len(words)):
-        if words[i] == "cd" and i + 1 < len(words) and words[i + 1] not in SEPS:
+        if words[i] == "cd" and i + 1 < len(words) and words[i + 1] != ";":
             cd = os.path.expanduser(words[i + 1])
         if words[i:i + 3] == ["gh", "pr", "merge"]:
             pr, repo = gh_merge(words[i + 3:])
             out("gh", pr, repo, cd)
         if words[i:i + 2] == ["gh", "api"]:
-            end = next((j for j in range(i + 2, len(words)) if words[j] in SEPS), len(words))
+            end = next((j for j in range(i + 2, len(words)) if words[j] == ";"), len(words))
             found = api_merge(words[i + 2:end])
             if found is not None:
                 out("api", found[0], found[1], cd)

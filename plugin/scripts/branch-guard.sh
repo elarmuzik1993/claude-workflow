@@ -11,9 +11,9 @@
 #                        - in a repo with .agents/STATE.md, a push to main/master may change only
 #                          that file (work goes through a PR), and a branch whose only change is
 #                          that file is refused (that hand-off goes straight to main).
-#   PreToolUse hook      on Bash and PowerShell (read by ps_words.py, beside this file), in every
-#                        repo: refuses --no-verify (and `git commit -n`), which would skip the
-#                        git hooks above. Exit 2 shows Claude why.
+#   PreToolUse hook      on Bash and PowerShell (read by bash_words.py and ps_words.py, beside
+#                        this file), in every repo: refuses --no-verify (and `git commit
+#                        -n`), which would skip the git hooks above. Exit 2 shows Claude why.
 #   --status [branch]    for session-start.sh: one line if the branch (default: the current one)
 #                        breaks the convention.
 #   --repo-hook          PreToolUse run from a repo's own .claude/settings.json; stands down when
@@ -132,68 +132,22 @@ for p in python3 python; do "$p" -c '' >/dev/null 2>&1 && { PY=$p; break; }; don
 # comments are text, not commands, so a message that mentions --no-verify is not judged.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 found=$(printf '%s' "$input" | "$PY" -B -c '
-import json, re, shlex, sys
-HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*([\"\x27]?)([A-Za-z_][A-Za-z0-9_]*)\2")
-SEPARATORS = ";&|()\n"             # a line break ends a command, as `;` does
-SQ = "\x27"                        # this program sits inside a single-quoted shell string
-
-def without_heredocs(command):
-    lines, out, i = command.split("\n"), [], 0
-    while i < len(lines):
-        out.append(lines[i])
-        end = i
-        for dash, _, word in HEREDOC.findall(lines[i]):
-            j = end + 1
-            while j < len(lines) and (lines[j].lstrip("\t") if dash else lines[j]) != word:
-                j += 1
-            if j == len(lines):
-                break                  # an opener with no closing line is left as it is
-            end = j
-        i = end + 1
-    return "\n".join(out)
-
-def without_comments(command):
-    """As bash does, outside quotes; shlex would let a comment swallow the line break after it."""
-    out, quote, i = [], None, 0
-    while i < len(command):
-        c = command[i]
-        if quote == SQ:
-            quote = None if c == SQ else quote
-        elif c == "\\" and i + 1 < len(command):
-            if command[i + 1] != "\n":
-                out.append(command[i:i + 2])
-            i += 2
-            continue
-        elif quote:
-            quote = None if c == quote else quote
-        elif c in (SQ, "\""):
-            quote = c
-        elif c == "#" and (not out or out[-1][-1] in " \t" + SEPARATORS):
-            while i < len(command) and command[i] != "\n":
-                i += 1
-            continue
-        out.append(c)
-        i += 1
-    return "".join(out)
-
+import json, sys
+sys.path.insert(0, sys.argv[1])
 try:
     data = json.load(sys.stdin)
     command = data.get("tool_input", {}).get("command", "")
     if data.get("tool_name") == "PowerShell":
-        sys.path.insert(0, sys.argv[1])
-        import ps_words
-        tokens = ps_words.flat(command)
+        from ps_words import flat
     else:
-        lexer = shlex.shlex(without_comments(without_heredocs(command)), posix=True,
-                            punctuation_chars=SEPARATORS)
-        lexer.whitespace_split, lexer.whitespace, lexer.commenters = True, " \t\r", ""
-        tokens = list(lexer)
+        from bash_words import flat
+    tokens = flat(command)
 except Exception:
     sys.exit(0)
 
 words = []
 for token in tokens + [";"]:
-    if not (token and set(token) <= set(SEPARATORS)):
+    if token != ";":
         words.append(token)
         continue
     while words and "=" in words[0] and not words[0].startswith("-"):
