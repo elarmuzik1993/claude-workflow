@@ -6,7 +6,8 @@ description: End the session so the next one, on any device, local or cloud, can
 # Hand off
 
 Works the same locally and in cloud sessions: nothing here depends on this machine. It is the
-one end-of-session step; `/prmerge` merges when you ask.
+one end-of-session step. Work that is ready to merge can go straight to `/prmerge`, which runs
+steps 3–6 itself where they are needed.
 
 The hand-off never needs a PR of its own. It rides in the work's PR, which it opens if there is
 none yet, or, when there is no other work, goes straight to `main`. When it ends, **nothing is
@@ -67,6 +68,8 @@ skill's own folder path in its place.
    | How a feature works for users | the user docs (README, user guide) |
    | Why a design is the way it is | `docs/plans/` |
    | Where work stands | `.agents/STATE.md` |
+   | Where the project is going, in what order | the roadmap, if the repo has one: tick off what this branch finished; *Next* names the current item, never copies the list |
+   | How to release, deploy, roll back or recover | the runbook, if the repo has one: a step found wrong or missing is fixed in the same PR |
 
    A line goes in `AGENTS.md` only if a session would go wrong today without it. Tracked docs
    link only to tracked files: a git-ignored file is missing for everyone else. Say what you

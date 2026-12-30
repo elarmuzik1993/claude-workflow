@@ -39,9 +39,9 @@ skill's own folder path in its place.
    with the repo's install command; cloud sessions run it at start, and the merge gate runs it in
    its fresh worktree before verify.
 5. **Write `.agents/STATE.md`** as `/workflow:handoff` step 3 describes, from this session's
-   evidence. *Now* names the kit branch as awaiting review. *Next* starts with reviewing and
-   merging it, then the owner's open questions from steps 3 and 4. Concrete steps only; a line
-   like "incoming feature requests" tells the next session nothing.
+   evidence: the repo as it will be once the kit merges, so the pending review goes in the
+   report, not here. *Next* starts with the owner's open questions from steps 3 and 4. Concrete
+   steps only; a line like "incoming feature requests" tells the next session nothing.
 6. **Check.** `bash "${CLAUDE_SKILL_DIR}/install-repo-kit.sh" --check .` must print nothing, and
    `bash scripts/verify.sh` must pass or have its failures recorded as step 4 says.
 7. **Commit and report.** Show `git diff`, commit, and in a cloud session push the branch. Don't
