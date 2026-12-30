@@ -4,10 +4,10 @@
 # which every machine deploys and the mirror publishes, and there is no CI, so this is the one
 # check before a merge.
 #
-# PreToolUse hook of the `workflow` plugin on the GitHub connector's merge tool and on Bash
-# (`gh pr merge`, and `gh api` on a PR's merge endpoint, the one route where gh's GraphQL commands
-# are refused, as in cloud sessions). Blocks (exit 2) with the reason on stderr; exits 0 on every
-# other path.
+# PreToolUse hook of the `workflow` plugin on the GitHub connector's merge tool and on Bash and
+# PowerShell, which ps_words.py reads (`gh pr merge`, and `gh api` on a PR's merge endpoint, the
+# one route where gh's GraphQL commands are refused, as in cloud sessions). Blocks (exit 2) with
+# the reason on stderr; exits 0 on every other path.
 #   - The commit: the connector call must name it (expectedHeadSha), and so must a `gh api` merge
 #     (its sha field), so what merges is what was verified: GitHub refuses the merge if the head
 #     moved. For `gh pr merge` it is read with `gh pr view`.
@@ -24,7 +24,7 @@
 # Fails open where it can't judge: no kit, no parser, a gh merge whose PR it can't read. A run that
 # is cut off (hooks.json's timeout) or crashes blocks: Claude Code would otherwise let the merge
 # through, so hooks.json sets onFailure (Claude Code 2.1.295 or later; older ones ignore it). Only a
-# missing script is let through there, or a broken deploy would block every Bash call.
+# missing script is let through there, or a broken deploy would block every shell call.
 
 set -u
 
@@ -44,7 +44,7 @@ for p in python3 python; do "$p" -c '' >/dev/null 2>&1 && { PY=$p; break; }; don
 # empty) or the PR argument for gh (may be empty); the repo the merge names, "owner/name" (empty
 # when it names none, so the current one); and the folder a `cd` in the command moves to (empty if
 # none). Prints nothing when the call merges nothing.
-call=$(printf '%s' "$input" | "$PY" -c '
+call=$(printf '%s' "$input" | "$PY" -B -c '
 import json, os, re, shlex, sys
 MERGE = re.compile(r"(^|/)repos/([^/]+)/([^/]+)/pulls/[0-9]+/merge/?$")
 PR_URL = re.compile(r"^https?://[^/]+/([^/]+)/([^/]+)/pull/[0-9]+")
@@ -116,9 +116,15 @@ tool, args = data.get("tool_name", ""), data.get("tool_input") or {}
 if tool.endswith("merge_pull_request"):
     owner, name = str(args.get("owner") or ""), str(args.get("repo") or "")
     out("connector", str(args.get("expectedHeadSha") or ""), named(owner, name) if owner and name else "", "")
-elif tool == "Bash":
+elif tool in ("Bash", "PowerShell"):
+    command = args.get("command", "")
     try:
-        words = shlex.split(args.get("command", ""))
+        if tool == "Bash":
+            words = shlex.split(command)
+        else:
+            sys.path.insert(0, sys.argv[1])
+            import ps_words
+            words = ps_words.flat(command)
     except ValueError:
         sys.exit()
     cd = ""   # the last `cd DIR` before the merge: where gh runs, so which repo it means
@@ -133,7 +139,7 @@ elif tool == "Bash":
             found = api_merge(words[i + 2:end])
             if found is not None:
                 out("api", found[0], found[1], cd)
-')
+' "$here")
 # Windows Python ends lines with CRLF. A CR left on the kind or the repo matches nothing, and
 # the gate lets the merge through.
 call=${call//$'\r'/}

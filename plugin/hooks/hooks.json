@@ -24,7 +24,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
@@ -34,7 +34,7 @@
         ]
       },
       {
-        "matcher": "Bash|mcp__.*merge_pull_request",
+        "matcher": "Bash|PowerShell|mcp__.*merge_pull_request",
         "hooks": [
           {
             "type": "command",

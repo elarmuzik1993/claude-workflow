@@ -11,8 +11,9 @@
 #                        - in a repo with .agents/STATE.md, a push to main/master may change only
 #                          that file (work goes through a PR), and a branch whose only change is
 #                          that file is refused (that hand-off goes straight to main).
-#   PreToolUse hook      on Bash, in every repo: refuses --no-verify (and `git commit -n`), which
-#                        would skip the git hooks above. Exit 2 shows Claude why.
+#   PreToolUse hook      on Bash and PowerShell (read by ps_words.py, beside this file), in every
+#                        repo: refuses --no-verify (and `git commit -n`), which would skip the
+#                        git hooks above. Exit 2 shows Claude why.
 #   --status [branch]    for session-start.sh: one line if the branch (default: the current one)
 #                        breaks the convention.
 #   --repo-hook          PreToolUse run from a repo's own .claude/settings.json; stands down when
@@ -129,7 +130,8 @@ for p in python3 python; do "$p" -c '' >/dev/null 2>&1 && { PY=$p; break; }; don
 
 # Prints the git subcommand a --no-verify (or `commit -n`) is given to. Here-document bodies and
 # comments are text, not commands, so a message that mentions --no-verify is not judged.
-found=$(printf '%s' "$input" | "$PY" -c '
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+found=$(printf '%s' "$input" | "$PY" -B -c '
 import json, re, shlex, sys
 HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*([\"\x27]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 SEPARATORS = ";&|()\n"             # a line break ends a command, as `;` does
@@ -175,11 +177,17 @@ def without_comments(command):
     return "".join(out)
 
 try:
-    command = json.load(sys.stdin).get("tool_input", {}).get("command", "")
-    lexer = shlex.shlex(without_comments(without_heredocs(command)), posix=True,
-                        punctuation_chars=SEPARATORS)
-    lexer.whitespace_split, lexer.whitespace, lexer.commenters = True, " \t\r", ""
-    tokens = list(lexer)
+    data = json.load(sys.stdin)
+    command = data.get("tool_input", {}).get("command", "")
+    if data.get("tool_name") == "PowerShell":
+        sys.path.insert(0, sys.argv[1])
+        import ps_words
+        tokens = ps_words.flat(command)
+    else:
+        lexer = shlex.shlex(without_comments(without_heredocs(command)), posix=True,
+                            punctuation_chars=SEPARATORS)
+        lexer.whitespace_split, lexer.whitespace, lexer.commenters = True, " \t\r", ""
+        tokens = list(lexer)
 except Exception:
     sys.exit(0)
 
@@ -200,7 +208,7 @@ for token in tokens + [";"]:
             print(sub)
             break
     words = []
-')
+' "$here")
 [ -n "${found%$'\r'}" ] || exit 0
 echo "Blocked: --no-verify skips the commit guard and the push checks. Fix what the hook reports instead." >&2
 exit 2
