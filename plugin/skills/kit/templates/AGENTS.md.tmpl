@@ -12,8 +12,10 @@
 ## Session workflow
 - **Start**: read the current state above (`.agents/STATE.md`). If `git log` shows commits after
   its last update, that work is unrecorded; check it before trusting the note.
-- **Work**: nothing is done until `bash scripts/verify.sh` passes. Add tests for fixes and features.
-- **End**: hand off. Verify, rewrite `.agents/STATE.md` (Now, Next, Decisions, Known issues)
+- **Work**: check with `bash scripts/verify.sh --quick`, and build and test what you changed. The merge
+  gate runs the full `bash scripts/verify.sh` once, at the merge; run it yourself for a risky change or
+  a merge outside the gate (on github.com). Add tests for fixes and features.
+- **End**: hand off. Quick check, rewrite `.agents/STATE.md` (Now, Next, Decisions, Known issues)
   as the repo will be once the branch merges, and commit it with the work, so its PR carries it.
   Where it goes and when it is pushed: the global rules (*Rules*).
 
@@ -28,8 +30,8 @@
 ## Commands
 | Task | Command |
 |---|---|
-| Verify (definition of done) | `bash scripts/verify.sh` |
-| Quick check | `bash scripts/verify.sh --quick` |
+| Full verify (once, at the merge) | `bash scripts/verify.sh` |
+| Quick check (while working) | `bash scripts/verify.sh --quick` |
 | <run / build / test one thing> | `<command>` |
 
 ## Conventions

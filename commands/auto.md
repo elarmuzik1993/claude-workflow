@@ -18,7 +18,7 @@ This lasts until the task is done or stopped; after the report, ask before decid
 - **Roadblocks:** try the recommended way around. If the same step still fails after two
   different attempts, stop that branch of work, note it, and carry on with what doesn't depend
   on it
-- **Still verify:** run the repo's verify command before calling anything done
+- **Still verify:** check the work as the global *Verify* rule says before calling anything done
 - **Rules still apply:** repo and global rules are unchanged; `/auto` only removes the need to
   ask me about choices
 

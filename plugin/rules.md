@@ -5,7 +5,7 @@
      source; scripts/verify.sh fails if one stops matching. Edit the source first. -->
 
 - **Stuck:** stop and ask if a command fails more than twice.
-- **Verify:** run the repo's verify command (kit repos: `bash scripts/verify.sh`), on its own line: a pipe masks its exit code.
+- **Verify:** the repo's verify command, on its own line: a pipe masks its exit code. Kit repos: `bash scripts/verify.sh --quick` and tests of what changed; the merge gate runs it in full.
 - **Edits:** write multi-line or backslash text with the Write and Edit tools, never a Bash heredoc, `python -c`, `sed` or `printf`.
 - Show `git diff` before committing. Push or open PRs only when asked; running the hand-off asks. A hand-off that changes only `.agents/STATE.md` goes to `main`, from any branch, cloud too; other work goes on its branch, pushed, with its PR opened or updated. Cloud work is pushed before the session ends.
 - **Branches:** always `<type>/<work>`, type one of `feat fix refactor perf docs test build ci chore`, work short kebab-case (`feat/portable-workflow`); never a generated name (`claude/...`). Rename an assigned branch before its first push.
