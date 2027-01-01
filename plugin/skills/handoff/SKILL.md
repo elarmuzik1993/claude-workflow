@@ -29,6 +29,8 @@ skill's own folder path in its place.
    `git fetch origin main`, then list what this branch changed since it left `main`:
    `git diff --name-only origin/main...HEAD` (committed; the same comparison the branch guard
    makes) and `git status --short` (not yet committed). Others' new commits on `main` don't count.
+   If the branch's PR was already squash-merged (step 6, *Merged branch*, finds it), that first
+   command still lists the merged files: use `git diff --name-only <headRefOid>...HEAD` instead.
    - *Nothing but `.agents/STATE.md`* (a review, a redeploy recorded, a step done, a plan
      changed): the hand-off goes to `main`, from any branch, locally or in the cloud. It never
      goes on a branch of its own: that would need a PR of its own, and the branch guard refuses
@@ -87,6 +89,20 @@ skill's own folder path in its place.
    If the commit added files that were untracked at step 1, run the quick check again now: some
    checks read tracked files only. A new failure is fixed (or recorded) before pushing.
 6. **Push,** to where step 2 picked. Running the hand-off is the request to push it.
+   - *Merged branch:* never push to a branch whose PR is already merged: nothing carries those
+     commits to `main`, and they are lost with the branch. Right before pushing any branch but
+     `main`, run `git fetch origin main` and
+     `gh pr list --head <branch> --state all --json number,state,headRefOid` (in the cloud, ask
+     the GitHub connector the same). An open PR, or no merged one: go on below. Otherwise take
+     the latest merged PR's `headRefOid`:
+     - No commits in `git log <headRefOid>..HEAD`: nothing to push.
+     - Not an ancestor of `HEAD` (`git merge-base --is-ancestor <headRefOid> HEAD` fails): don't
+       guess. Push nothing and report the branch as *left behind*.
+     - Else move the later commits onto `main`: `git rebase origin/main` if `headRefOid` is in
+       `origin/main` (a merge commit), `git rebase --onto origin/main <headRefOid>` if not (a
+       squash or rebase merge). Then *STATE.md only* goes on below as it is; work first gets a new
+       name, `git branch -m <type>/<new-work>`, and so a PR of its own.
+     - If GitHub can't be asked, say in the report that this wasn't checked.
    - *STATE.md only:* put the commit on top of `main` and push it there, from whatever branch
      you are on: `git rebase origin/main` (on `main`: `git pull --rebase origin main`), then
      `git push origin HEAD:main`. No branch is created, so a generated branch name doesn't
@@ -118,9 +134,10 @@ skill's own folder path in its place.
      `[ahead N]` and none without an upstream; `git worktree list` shows no other worktree with
      uncommitted changes. (Branches that are only `gone` after a merge are fine.)
    - Any other branch with unpushed commits and a `<type>/<work>` name: push it and open or
-     update its PR as step 6 does. Any with a generated or odd name, or a dirty worktree that
-     is not this session's: don't rename, commit or push someone else's work on a guess. Name
-     it in the report as *left behind*, with the command that would send it.
+     update its PR as step 6 does, its *Merged branch* check included. Any with a generated or
+     odd name, or a dirty worktree that is not this session's: don't rename, commit or push
+     someone else's work on a guess. Name it in the report as *left behind*, with the command
+     that would send it.
    - Compare what landed: `git rev-parse HEAD` equals the remote branch's tip
      (`git ls-remote origin <branch>`), or `main`'s for a STATE.md-only hand-off. A push that
      was refused or never made is reported as such, never as done.
